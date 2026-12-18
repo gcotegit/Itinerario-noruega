@@ -68,21 +68,25 @@ DIG["7"] = unary_union([
 ])
 
 # 5: mismo ancho que el 7. Barra con un dientito mas chico a la derecha,
-#    palo izquierdo hasta el medio, y abajo "un 7 chiquito": barra del medio,
-#    tramo vertical corto a la derecha, curva y diagonal que termina en punta.
+#    palo izquierdo hasta el medio, y abajo la barra del medio que en la
+#    punta derecha (en punta, sin tramo vertical) baja en diagonal hasta
+#    abajo a la izquierda, donde termina cortada plana.
 W5 = W7
 y_mid = 0.54
 DIENTE5 = 0.06
-Y_CODO5, X_PIE5, R_CODO5 = 0.38, 0.05, 0.15
-_dx5, _dy5 = X_PIE5 - (W5 - s), -Y_CODO5
-palo5 = fillet([(W5 - s, y_mid + T), (W5 - s, Y_CODO5),
-                (W5 - s + _dx5 * 1.4, Y_CODO5 + _dy5 * 1.4)], 1, R_CODO5)
+X_PIE5 = 0.05
+y_top5 = y_mid + T
+Td5 = T
+for _ in range(5):   # ancho horizontal de la diagonal para que su grosor real sea T
+    ang = math.atan2(y_top5, W5 - X_PIE5 - Td5)
+    Td5 = T / math.sin(ang)
+xi = (W5 - Td5) + (X_PIE5 - (W5 - Td5)) * (y_top5 - y_mid) / y_top5
 DIG["5"] = unary_union([
     box(0, 1 - T, W5, 1),                             # barra
     box(W5 - T, 1 - T - DIENTE5, W5, 1),              # dientito derecho
     box(0, y_mid, T, 1),                              # palo izquierdo
-    box(0, y_mid, W5, y_mid + T),                     # barra del medio
-    LineString(palo5).buffer(s * 1.1, cap_style="flat", join_style="round"),
+    Polygon([(0, y_top5), (W5, y_top5),               # barra del medio + diagonal
+             (X_PIE5 + Td5, 0), (X_PIE5, 0), (xi, y_mid), (0, y_mid)]),
 ])
 
 # 6: palo izquierdo entero, barra con diente a la derecha y rulo cuadrado
