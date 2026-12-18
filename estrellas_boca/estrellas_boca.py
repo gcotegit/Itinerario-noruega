@@ -112,11 +112,12 @@ PUNTA_GORRO = (0.40, 1.14)   # punta del gorro (pompon/argolla), en unidades de 
 
 def numero(cuerpo, num, alto, x, y, z0, z1, rot=0.0, sep=0.12):
     """Agrega en relieve el numero dibujado (digitos.json), centrado en (x, y)."""
-    W = DIGITOS["_ancho"]
-    total = len(num) * W + (len(num) - 1) * sep
+    anchos = DIGITOS.get("_anchos", {})
+    ws = [anchos.get(d, DIGITOS["_ancho"]) for d in num]
+    total = sum(ws) + (len(num) - 1) * sep
     a = math.radians(rot)
     for i, d in enumerate(num):
-        ox = -total / 2 + i * (W + sep)
+        ox = -total / 2 + sum(ws[:i]) + i * sep
         def tr(px, py):
             u, v = (ox + px) * alto, (py - 0.5) * alto
             return (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a))
@@ -208,8 +209,8 @@ def pieza(estrellas, con_argolla):
     # 3) numero y leyenda en relieve
     for e in estrellas:
         l1, l2 = DATOS[e.num]
-        x, y = e.p(0, e.R * 0.09)
-        cuerpo = numero(cuerpo, e.num, e.R * 0.46, x, y, BASE - 0.05, H, e.rot)
+        x, y = e.p(0, e.R * 0.06)
+        cuerpo = numero(cuerpo, e.num, e.R * 0.42, x, y, BASE - 0.05, H, e.rot)
         x, y = e.p(0, -e.R * 0.25)
         cuerpo = boolean(cuerpo, text(l1, e.R * 0.115, x, y, BASE - 0.05, BASE + 1.0, e.rot), "UNION")
         x, y = e.p(0, -e.R * 0.36)

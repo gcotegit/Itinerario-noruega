@@ -5,7 +5,8 @@
 # estrellas_boca.py.
 # Uso: python3 generar_digitos.py   (necesita: pip install shapely)
 import json, os
-from shapely.geometry import Polygon, box
+import math
+from shapely.geometry import LineString, Polygon, box
 from shapely.ops import unary_union
 
 W = 0.55      # ancho de cada numero (alto = 1)
@@ -32,15 +33,33 @@ def chanfle_rect(x0, y0, x1, y1, c, esquinas):
 barra = box(0, 1 - T, W, 1)
 DIG = {}
 
-# 7: barra con diente a la izquierda, tramo vertical a la derecha y diagonal
-Td = T * 1.2                      # ancho horizontal de la diagonal
-y_codo = 0.70
+# 7: mas ancho que el 5 y el 6. Barra con diente a la izquierda; a la
+#    derecha un tramo vertical cortito que se curva ("pancita") y sigue en
+#    diagonal hasta abajo, donde termina cortado plano.
+W7 = 0.66
+s = T / 2
+def fillet(pts, i, r, n=16):
+    """Redondea la esquina pts[i] de una polilinea con radio r."""
+    (x0, y0), (x1, y1), (x2, y2) = pts[i - 1], pts[i], pts[i + 1]
+    a = (x0 - x1, y0 - y1); b = (x2 - x1, y2 - y1)
+    la, lb = math.hypot(*a), math.hypot(*b)
+    a = (a[0] / la, a[1] / la); b = (b[0] / lb, b[1] / lb)
+    ang = math.acos(a[0] * b[0] + a[1] * b[1])
+    d = r / math.tan(ang / 2)
+    p1 = (x1 + a[0] * d, y1 + a[1] * d); p2 = (x1 + b[0] * d, y1 + b[1] * d)
+    bx, by = a[0] + b[0], a[1] + b[1]; lbis = math.hypot(bx, by)
+    c = (x1 + bx / lbis * r / math.sin(ang / 2), y1 + by / lbis * r / math.sin(ang / 2))
+    t1 = math.atan2(p1[1] - c[1], p1[0] - c[0]); t2 = math.atan2(p2[1] - c[1], p2[0] - c[0])
+    dt = (t2 - t1 + math.pi) % (2 * math.pi) - math.pi
+    arco = [(c[0] + r * math.cos(t1 + dt * k / n), c[1] + r * math.sin(t1 + dt * k / n))
+            for k in range(n + 1)]
+    return pts[:i] + arco + pts[i + 1:]
+
+palo = fillet([(W7 - s, 1.0), (W7 - s, 0.80), (0.13, -0.2)], 1, 0.30)
 DIG["7"] = unary_union([
-    barra,
+    box(0, 1 - T, W7, 1),                             # barra
     box(0, 1 - T - DIENTE, T, 1),                     # diente izquierdo
-    box(W - Td, y_codo, W, 1),                        # tramo vertical
-    Polygon([(W - Td, y_codo), (W, y_codo),           # diagonal, corte plano abajo
-             (0.10 + Td, 0), (0.10, 0)]),
+    LineString(palo).buffer(s * 1.1, cap_style="flat", join_style="round"),
 ])
 
 # 5: barra con diente a la derecha, palo izquierdo y panza cuadrada
@@ -66,10 +85,10 @@ DIG["6"] = unary_union([
     rulo,
 ])
 
-CAJA = box(0, 0, W, 1)
-datos = {"_ancho": W}
+ANCHO = {"5": W, "6": W, "7": W7}
+datos = {"_ancho": W, "_anchos": ANCHO}
 for k, g in DIG.items():
-    g = g.intersection(CAJA).buffer(0)
+    g = g.intersection(box(0, 0, ANCHO[k], 1)).buffer(0)
     polys = [g] if g.geom_type == "Polygon" else list(g.geoms)
     datos[k] = [{"ext": [[round(v, 4) for v in p] for p in poly.exterior.coords[:-1]],
                  "huecos": [[[round(v, 4) for v in p] for p in h.coords[:-1]]
