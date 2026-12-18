@@ -55,7 +55,12 @@ def fillet(pts, i, r, n=16):
             for k in range(n + 1)]
     return pts[:i] + arco + pts[i + 1:]
 
-palo = fillet([(W7 - s, 1.0), (W7 - s, 0.80), (0.13, -0.2)], 1, 0.30)
+# El tramo vertical baja hasta la altura de la barra del medio del 5 y ahi
+# se curva hacia la diagonal, que termina abajo a la izquierda (x = X_PIE).
+Y_CODO, X_PIE, R_CODO = 0.56, 0.13, 0.22
+_dx, _dy = X_PIE - (W7 - s), -Y_CODO               # direccion de la diagonal
+palo = fillet([(W7 - s, 1.0), (W7 - s, Y_CODO),
+               (W7 - s + _dx * 1.3, Y_CODO + _dy * 1.3)], 1, R_CODO)
 DIG["7"] = unary_union([
     box(0, 1 - T, W7, 1),                             # barra
     box(0, 1 - T - DIENTE, T, 1),                     # diente izquierdo
