@@ -116,7 +116,7 @@ DIG["5"] = unary_union([
 
 # 6: palo izquierdo entero, barra con diente a la derecha y rulo cuadrado
 alto_rulo = 0.56
-rulo = chanfle_rect(0, 0, W, alto_rulo, C * 0.7, {"br", "tr", "bl"}).difference(
+rulo = chanfle_rect(0, 0, W, alto_rulo, C * 0.7, {"tr"}).difference(
     box(T, T, W - T, alto_rulo - T))
 DIG["6"] = unary_union([
     barra,
