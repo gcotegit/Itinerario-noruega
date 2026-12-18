@@ -80,13 +80,34 @@ Td5 = T
 for _ in range(5):   # ancho horizontal de la diagonal para que su grosor real sea T
     ang = math.atan2(y_top5, W5 - X_PIE5 - Td5)
     Td5 = T / math.sin(ang)
-xi = (W5 - Td5) + (X_PIE5 - (W5 - Td5)) * (y_top5 - y_mid) / y_top5
+# Panza: en vez de recta, el borde de afuera es una curva (bezier) que sale
+# de la punta derecha de la barra del medio y llega a la punta de abajo,
+# abombada hacia afuera PANZA5. El borde de adentro es paralelo (grosor T).
+PANZA5 = 0.09
+A5 = (W5, y_top5); B5 = (X_PIE5 + Td5, 0.0)
+_dx, _dy = B5[0] - A5[0], B5[1] - A5[1]; _l = math.hypot(_dx, _dy)
+C5 = ((A5[0] + B5[0]) / 2 - _dy / _l * PANZA5 * 2, (A5[1] + B5[1]) / 2 + _dx / _l * PANZA5 * 2)
+def _q(t):
+    return ((1 - t) ** 2 * A5[0] + 2 * (1 - t) * t * C5[0] + t ** 2 * B5[0],
+            (1 - t) ** 2 * A5[1] + 2 * (1 - t) * t * C5[1] + t ** 2 * B5[1])
+afuera = [_q(i / 40) for i in range(41)]
+# se prolonga un poco por abajo siguiendo la tangente, para cortar plano en y = 0
+tx, ty = B5[0] - C5[0], B5[1] - C5[1]; tl = math.hypot(tx, ty)
+afuera.append((B5[0] + tx / tl * 0.3, B5[1] + ty / tl * 0.3))
+borde = LineString(afuera)
+adentro = borde.offset_curve(T, join_style="round")
+if adentro.centroid.x > borde.centroid.x:
+    adentro = borde.offset_curve(-T, join_style="round")
+ad = list(adentro.coords)
+if math.dist(ad[0], afuera[0]) > math.dist(ad[-1], afuera[0]):
+    ad.reverse()
+panza5 = Polygon(afuera + ad[::-1]).buffer(0)
 DIG["5"] = unary_union([
     box(0, 1 - T, W5, 1),                             # barra
     box(W5 - T, 1 - T - DIENTE5, W5, 1),              # dientito derecho
     box(0, y_mid, T, 1),                              # palo izquierdo
-    Polygon([(0, y_top5), (W5, y_top5),               # barra del medio + diagonal
-             (X_PIE5 + Td5, 0), (X_PIE5, 0), (xi, y_mid), (0, y_mid)]),
+    box(0, y_mid, W5, y_top5),                        # barra del medio
+    panza5.intersection(box(-1, 0, W5, y_top5)),
 ])
 
 # 6: palo izquierdo entero, barra con diente a la derecha y rulo cuadrado
