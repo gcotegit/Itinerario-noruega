@@ -11,7 +11,7 @@ from shapely.ops import unary_union
 
 W = 0.55      # ancho de cada numero (alto = 1)
 T = 0.145     # grosor del trazo
-DIENTE = 0.11 # cuanto baja el dientito de la barra de arriba
+DIENTE = 0.07 # cuanto baja el dientito de la barra de arriba
 C = 0.12      # chanfle de las esquinas
 
 
@@ -73,7 +73,7 @@ DIG["7"] = unary_union([
 #    abajo a la izquierda, donde termina cortada plana.
 W5 = W7
 y_mid = 0.54
-DIENTE5 = 0.06
+DIENTE5 = 0.035
 X_PIE5 = 0.05
 y_top5 = y_mid + T
 Td5 = T
