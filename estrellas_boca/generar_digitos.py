@@ -84,10 +84,7 @@ for _ in range(5):   # ancho horizontal de la diagonal para que su grosor real s
 # de la punta derecha de la barra del medio y llega a la punta de abajo,
 # abombada hacia afuera PANZA5. El borde de adentro es paralelo (grosor T).
 PANZA5 = 0.09
-# La curva sale del vertice de ABAJO a la derecha de la barra del medio: la
-# barra queda entera (un "ladrillito" con su lado derecho recto) y desde su
-# esquina de abajo arranca la curva.
-A5 = (W5, y_mid); B5 = (X_PIE5 + Td5, 0.0)
+A5 = (W5, y_top5); B5 = (X_PIE5 + Td5, 0.0)
 _dx, _dy = B5[0] - A5[0], B5[1] - A5[1]; _l = math.hypot(_dx, _dy)
 C5 = ((A5[0] + B5[0]) / 2 - _dy / _l * PANZA5 * 2, (A5[1] + B5[1]) / 2 + _dx / _l * PANZA5 * 2)
 # La curva es la de antes (la que gusto). Abajo se va acostando y forma la
@@ -97,7 +94,7 @@ X_COLA5 = 0.07
 def _q(t):
     return ((1 - t) ** 2 * A5[0] + 2 * (1 - t) * t * C5[0] + t ** 2 * B5[0],
             (1 - t) ** 2 * A5[1] + 2 * (1 - t) * t * C5[1] + t ** 2 * B5[1])
-afuera = [(W5, y_top5)] + [_q(i / 40) for i in range(41)]   # lado recto del ladrillito + curva
+afuera = [_q(i / 40) for i in range(41)]
 # se prolonga un poco por abajo siguiendo la tangente, para cortar plano en y = 0
 tx, ty = B5[0] - C5[0], B5[1] - C5[1]; tl = math.hypot(tx, ty)
 afuera.append((B5[0] + tx / tl * 0.3, B5[1] + ty / tl * 0.3))
