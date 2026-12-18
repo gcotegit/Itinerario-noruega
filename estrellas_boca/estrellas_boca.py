@@ -232,7 +232,7 @@ def pieza(estrellas, con_argolla, agujeros_extra=(), anio_en_ala=None):
             # texto grabado en el ala, con su inclinacion, hasta la altura del
             # borde de las estrellas (z = H): el fondo queda del color de abajo
             x, y = g.p(-0.01 * g.R, 0.80 * g.R)
-            cuerpo = boolean(cuerpo, text(anio_en_ala, 0.10 * g.R, x, y, H, H + 2,
+            cuerpo = boolean(cuerpo, text(anio_en_ala, 0.14 * g.R, x, y, H, H + 2,
                                           g.rot - 10, FONT_ANIO), "DIFFERENCE")
 
     # 4) agujero de la argolla
