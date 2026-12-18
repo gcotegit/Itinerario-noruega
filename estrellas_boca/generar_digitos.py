@@ -102,11 +102,15 @@ ad = list(adentro.coords)
 if math.dist(ad[0], afuera[0]) > math.dist(ad[-1], afuera[0]):
     ad.reverse()
 panza5 = Polygon(afuera + ad[::-1]).buffer(0)
+# la barra del medio se recorta con la misma curva: termina en punta arriba
+# a la derecha, sin esquina que sobresalga
+izquierda_curva = Polygon(afuera + [(-1, afuera[-1][1]), (-1, 2), (A5[0], 2)]).buffer(0)
+barra_mid5 = box(0, y_mid, W5, y_top5).intersection(izquierda_curva)
 DIG["5"] = unary_union([
     box(0, 1 - T, W5, 1),                             # barra
     box(W5 - T, 1 - T - DIENTE5, W5, 1),              # dientito derecho
     box(0, y_mid, T, 1),                              # palo izquierdo
-    box(0, y_mid, W5, y_top5),                        # barra del medio
+    barra_mid5,                                       # barra del medio
     panza5.intersection(box(-1, 0, W5, y_top5)),
 ])
 
