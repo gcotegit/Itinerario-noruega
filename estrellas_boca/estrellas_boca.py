@@ -4,7 +4,7 @@
 #
 # Impresion a 2 colores: la base (0 a 3 mm) en amarillo y en z = 3.0 mm
 # se cambia a azul (borde, numeros, leyenda y gorrito). Pausa / M600 en esa capa.
-import bpy, bmesh, math, sys, os
+import bpy, bmesh, math, sys, os, json
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(argv[0] if argv else os.path.dirname(os.path.abspath(__file__)))
@@ -18,6 +18,9 @@ FONT_CANDIDATES = [
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
 ]
 FONT = next((f for f in FONT_CANDIDATES if os.path.exists(f)), None)
+
+# Numeros dibujados a mano como los de la camiseta (ver generar_digitos.py)
+DIGITOS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "digitos.json")))
 
 BASE = 3.0      # espesor amarillo (mm)
 RELIEVE = 1.4   # alto del borde y del numero (mm)
@@ -107,6 +110,24 @@ def text(body, size, x, y, z0, z1, rot=0.0):
 PUNTA_GORRO = (0.40, 1.14)   # punta del gorro (pompon/argolla), en unidades de R
 
 
+def numero(cuerpo, num, alto, x, y, z0, z1, rot=0.0, sep=0.12):
+    """Agrega en relieve el numero dibujado (digitos.json), centrado en (x, y)."""
+    W = DIGITOS["_ancho"]
+    total = len(num) * W + (len(num) - 1) * sep
+    a = math.radians(rot)
+    for i, d in enumerate(num):
+        ox = -total / 2 + i * (W + sep)
+        def tr(px, py):
+            u, v = (ox + px) * alto, (py - 0.5) * alto
+            return (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a))
+        for k, poly in enumerate(DIGITOS[d]):
+            pieza_ = prism([tr(*q) for q in poly["ext"]], z0, z1)
+            for h in poly["huecos"]:
+                pieza_ = boolean(pieza_, prism([tr(*q) for q in h], z0 - 1, z1 + 1), "DIFFERENCE")
+            cuerpo = boolean(cuerpo, pieza_, "UNION")
+    return cuerpo
+
+
 class Estrella:
     def __init__(self, R, num, cx=0.0, cy=0.0, rot=0.0, gorro=False):
         self.R, self.num, self.cx, self.cy, self.rot = R, num, cx, cy, rot
@@ -187,8 +208,8 @@ def pieza(estrellas, con_argolla):
     # 3) numero y leyenda en relieve
     for e in estrellas:
         l1, l2 = DATOS[e.num]
-        x, y = e.p(0, e.R * 0.04)
-        cuerpo = boolean(cuerpo, text(e.num, e.R * 0.52, x, y, BASE - 0.05, H, e.rot), "UNION")
+        x, y = e.p(0, e.R * 0.09)
+        cuerpo = numero(cuerpo, e.num, e.R * 0.46, x, y, BASE - 0.05, H, e.rot)
         x, y = e.p(0, -e.R * 0.25)
         cuerpo = boolean(cuerpo, text(l1, e.R * 0.115, x, y, BASE - 0.05, BASE + 1.0, e.rot), "UNION")
         x, y = e.p(0, -e.R * 0.36)
