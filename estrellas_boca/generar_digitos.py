@@ -67,16 +67,22 @@ DIG["7"] = unary_union([
     LineString(palo).buffer(s * 1.1, cap_style="flat", join_style="round"),
 ])
 
-# 5: barra con diente a la derecha, palo izquierdo y panza cuadrada
+# 5: mismo ancho que el 7. Barra con un dientito mas chico a la derecha,
+#    palo izquierdo hasta el medio, y abajo "un 7 chiquito": barra del medio,
+#    tramo vertical corto a la derecha, curva y diagonal que termina en punta.
+W5 = W7
 y_mid = 0.54
-panza = chanfle_rect(0, 0, W, y_mid + T, C, {"br", "tr"}).difference(
-    chanfle_rect(-1, T, W - T, y_mid, C * 0.5, {"br", "tr"}))
+DIENTE5 = 0.06
+Y_CODO5, X_PIE5, R_CODO5 = 0.38, 0.05, 0.15
+_dx5, _dy5 = X_PIE5 - (W5 - s), -Y_CODO5
+palo5 = fillet([(W5 - s, y_mid + T), (W5 - s, Y_CODO5),
+                (W5 - s + _dx5 * 1.4, Y_CODO5 + _dy5 * 1.4)], 1, R_CODO5)
 DIG["5"] = unary_union([
-    barra,
-    box(W - T, 1 - T - DIENTE, W, 1),                 # diente derecho
+    box(0, 1 - T, W5, 1),                             # barra
+    box(W5 - T, 1 - T - DIENTE5, W5, 1),              # dientito derecho
     box(0, y_mid, T, 1),                              # palo izquierdo
-    panza,
-    box(0, 0, T, T + 0.07),                           # remate abajo a la izquierda
+    box(0, y_mid, W5, y_mid + T),                     # barra del medio
+    LineString(palo5).buffer(s * 1.1, cap_style="flat", join_style="round"),
 ])
 
 # 6: palo izquierdo entero, barra con diente a la derecha y rulo cuadrado
@@ -90,7 +96,7 @@ DIG["6"] = unary_union([
     rulo,
 ])
 
-ANCHO = {"5": W, "6": W, "7": W7}
+ANCHO = {"5": W5, "6": W, "7": W7}
 datos = {"_ancho": W, "_anchos": ANCHO}
 for k, g in DIG.items():
     g = g.intersection(box(0, 0, ANCHO[k], 1)).buffer(0)
