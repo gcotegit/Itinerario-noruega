@@ -3,7 +3,7 @@
 # Genera: estrella_75.stl, estrella_77.stl, estrella_76.stl, estrellas_juntas.stl
 #
 # Impresion a 2 colores: la base (0 a 3 mm) en amarillo y en z = 3.0 mm
-# se cambia a azul (borde, numeros y leyenda). Pausa / M600 en esa capa.
+# se cambia a azul (borde, numeros, leyenda y gorrito). Pausa / M600 en esa capa.
 import bpy, bmesh, math, sys, os
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -22,7 +22,7 @@ FONT = next((f for f in FONT_CANDIDATES if os.path.exists(f)), None)
 BASE = 3.0      # espesor amarillo (mm)
 RELIEVE = 1.4   # alto del borde y del numero (mm)
 H = BASE + RELIEVE
-BORDE = 1.8     # ancho del borde (mm)
+BORDE = 2.6     # ancho del borde (mm)
 RATIO = 0.5     # radio interior / exterior de la estrella
 
 SMALL, BIG = 30.0, 38.0
@@ -55,7 +55,13 @@ def circle_points(r, cx, cy, n=64):
             for i in range(n)]
 
 
+def ccw(pts):
+    a = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))
+    return pts if a > 0 else list(reversed(pts))
+
+
 def prism(pts, z0, z1, name="p"):
+    pts = ccw(pts)
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
     bot = [bm.verts.new((x, y, z0)) for x, y in pts]
@@ -98,9 +104,13 @@ def text(body, size, x, y, z0, z1, rot=0.0):
     return t
 
 
+PUNTA_GORRO = (0.40, 1.14)   # punta del gorro (pompon/argolla), en unidades de R
+
+
 class Estrella:
-    def __init__(self, R, num, cx=0.0, cy=0.0, rot=0.0):
+    def __init__(self, R, num, cx=0.0, cy=0.0, rot=0.0, gorro=False):
         self.R, self.num, self.cx, self.cy, self.rot = R, num, cx, cy, rot
+        self.gorro = gorro
 
     def p(self, dx, dy):
         a = math.radians(self.rot)
@@ -108,7 +118,36 @@ class Estrella:
                 self.cy + dx * math.sin(a) + dy * math.cos(a))
 
     def ring_center(self):
+        if self.gorro:
+            return self.p(*[v * self.R for v in PUNTA_GORRO])
         return self.p(0, self.R + 2.4)
+
+    def gorro_polys(self):
+        """Gorrito inclinado sobre la punta de arriba: cono curvo + ala."""
+        R = self.R
+        def bez(p0, p1, p2, p3, n=16):
+            out = []
+            for i in range(n):
+                t = i / n
+                out.append(tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b
+                                 + 3 * (1 - t) * t ** 2 * c + t ** 3 * d
+                                 for a, b, c, d in zip(p0, p1, p2, p3)))
+            return out
+        BL, BR, T = (-0.17, 0.80), (0.16, 0.74), PUNTA_GORRO
+        cono = (bez(BL, (-0.15, 1.02), (0.08, 1.20), T)
+                + bez(T, (0.24, 1.04), (0.17, 0.92), BR))
+        cono = [self.p(x * R, y * R) for x, y in cono]
+        # ala: rectangulo redondeado, apenas inclinado
+        w, h, cx, cy, ang = 0.42 * R, 0.12 * R, -0.01 * R, 0.80 * R, math.radians(-10)
+        rr = h / 2
+        ala = []
+        for sx, a0 in ((w / 2 - rr, -90), (-(w / 2 - rr), 90)):
+            for i in range(17):
+                a = math.radians(a0 + 180 * i / 16)
+                ala.append((sx + rr * math.cos(a), rr * math.sin(a)))
+        ala = [self.p(cx + x * math.cos(ang) - y * math.sin(ang),
+                      cy + x * math.sin(ang) + y * math.cos(ang)) for x, y in ala]
+        return cono, ala
 
 
 def pieza(estrellas, con_argolla):
@@ -121,6 +160,11 @@ def pieza(estrellas, con_argolla):
         s = prism(star_points(e.R, e.cx, e.cy, e.rot), -ext - 0.13 * k, H + ext + 0.17 * k)
         cuerpo = s if cuerpo is None else boolean(cuerpo, s, "UNION")
     frente = estrellas[-1]
+    gorros = [e for e in estrellas if e.gorro]
+    for k, e in enumerate(gorros):
+        cono, ala = e.gorro_polys()
+        cuerpo = boolean(cuerpo, prism(cono, -ext - 0.23 - k * 0.07, H + ext + 0.29), "UNION")
+        cuerpo = boolean(cuerpo, prism(ala, -ext - 0.41 - k * 0.07, H + ext + 0.43), "UNION")
     if con_argolla:
         rx, ry = frente.ring_center()
         cuerpo = boolean(cuerpo, prism(circle_points(5.0, rx, ry), -ext - 0.31, H + ext + 0.37), "UNION")
@@ -134,6 +178,10 @@ def pieza(estrellas, con_argolla):
         for f in estrellas[k + 1:]:
             hueco = boolean(hueco, prism(star_points(f.R, f.cx, f.cy, f.rot),
                                          BASE - 1, H + 5), "DIFFERENCE")
+        for g in gorros:
+            cono, ala = g.gorro_polys()
+            hueco = boolean(hueco, prism(cono, BASE - 1.1, H + 5.3), "DIFFERENCE")
+            hueco = boolean(hueco, prism(ala, BASE - 1.2, H + 5.6), "DIFFERENCE")
         cuerpo = boolean(cuerpo, hueco, "DIFFERENCE")
 
     # 3) numero y leyenda en relieve
@@ -146,10 +194,18 @@ def pieza(estrellas, con_argolla):
         x, y = e.p(0, -e.R * 0.36)
         cuerpo = boolean(cuerpo, text(l2, e.R * 0.115, x, y, BASE - 0.05, BASE + 1.0, e.rot), "UNION")
 
+    for g in gorros:
+        _, ala = g.gorro_polys()
+        # un poco mas chica que el contorno (escalon de ~0.3 mm) para no
+        # compartir paredes con el, que confunde al booleano
+        mx = sum(x for x, _ in ala) / len(ala); my = sum(y for _, y in ala) / len(ala)
+        ala = [(mx + (x - mx) * 0.93, my + (y - my) * 0.88) for x, y in ala]
+        cuerpo = boolean(cuerpo, prism(ala, H - 0.5, H + 0.6), "UNION")
+
     # 4) agujero de la argolla
     if con_argolla:
         rx, ry = frente.ring_center()
-        cuerpo = boolean(cuerpo, prism(circle_points(2.6, rx, ry), -3, H + 3), "DIFFERENCE")
+        cuerpo = boolean(cuerpo, prism(circle_points(2.5, rx, ry), -3, H + 3), "DIFFERENCE")
     return cuerpo
 
 
@@ -174,10 +230,10 @@ def export(ob, fname):
 
 for num, R in (("75", SMALL), ("77", BIG), ("76", SMALL)):
     clear()
-    export(pieza([Estrella(R, num)], True), f"estrella_{num}.stl")
+    export(pieza([Estrella(R, num, gorro=(num == "77"))], True), f"estrella_{num}.stl")
 
 clear()
 juntas = [Estrella(SMALL, "75", -40, -9, 8),
           Estrella(SMALL, "76", 40, -9, -8),
-          Estrella(BIG, "77", 0, 0, 0)]   # la 77 adelante, como en la camiseta
+          Estrella(BIG, "77", 0, 0, 0, gorro=True)]   # la 77 adelante, como en la camiseta
 export(pieza(juntas, True), "estrellas_juntas.stl")
