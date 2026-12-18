@@ -87,18 +87,17 @@ PANZA5 = 0.09
 A5 = (W5, y_top5); B5 = (X_PIE5 + Td5, 0.0)
 _dx, _dy = B5[0] - A5[0], B5[1] - A5[1]; _l = math.hypot(_dx, _dy)
 C5 = ((A5[0] + B5[0]) / 2 - _dy / _l * PANZA5 * 2, (A5[1] + B5[1]) / 2 + _dx / _l * PANZA5 * 2)
-# Curva cubica: arranca igual que antes (misma direccion desde la punta de la
-# barra del medio) y llega abajo con la inclinacion de la diagonal del 7, asi
-# el pie queda como el del 7: una rayita horizontal corta, sin punta larga.
-_d7 = (X_PIE - (W7 - s), -Y_CODO); _l7 = math.hypot(*_d7); _d7 = (_d7[0] / _l7, _d7[1] / _l7)
-P1 = (A5[0] + (C5[0] - A5[0]) * 2 / 3, A5[1] + (C5[1] - A5[1]) * 2 / 3)
-P2 = (B5[0] - _d7[0] * 0.22, B5[1] - _d7[1] * 0.22)
-def _c(t):
-    return tuple((1 - t) ** 3 * a0 + 3 * (1 - t) ** 2 * t * a1 + 3 * (1 - t) * t ** 2 * a2 + t ** 3 * a3
-                 for a0, a1, a2, a3 in zip(A5, P1, P2, B5))
-afuera = [_c(i / 48) for i in range(49)]
-# se prolonga un poco por abajo con la inclinacion del 7, para cortar plano en y = 0
-afuera.append((B5[0] + _d7[0] * 0.3, B5[1] + _d7[1] * 0.3))
+# La curva es la de antes (la que gusto). Abajo se va acostando y forma la
+# rayita horizontal; en vez de terminar en una punta larga y finita, se corta
+# con un corte vertical (a 90 grados) en x = X_COLA5.
+X_COLA5 = 0.07
+def _q(t):
+    return ((1 - t) ** 2 * A5[0] + 2 * (1 - t) * t * C5[0] + t ** 2 * B5[0],
+            (1 - t) ** 2 * A5[1] + 2 * (1 - t) * t * C5[1] + t ** 2 * B5[1])
+afuera = [_q(i / 40) for i in range(41)]
+# se prolonga un poco por abajo siguiendo la tangente, para cortar plano en y = 0
+tx, ty = B5[0] - C5[0], B5[1] - C5[1]; tl = math.hypot(tx, ty)
+afuera.append((B5[0] + tx / tl * 0.3, B5[1] + ty / tl * 0.3))
 borde = LineString(afuera)
 adentro = borde.offset_curve(T, join_style="round")
 if adentro.centroid.x > borde.centroid.x:
@@ -116,7 +115,7 @@ DIG["5"] = unary_union([
     box(W5 - T, 1 - T - DIENTE5, W5, 1),              # dientito derecho
     box(0, y_mid, T, 1),                              # palo izquierdo
     barra_mid5,                                       # barra del medio
-    panza5.intersection(box(-1, 0, W5, y_top5)),
+    panza5.intersection(box(X_COLA5, 0, W5, y_top5)),
 ])
 
 # 6: palo izquierdo entero, barra con diente a la derecha y rulo cuadrado
