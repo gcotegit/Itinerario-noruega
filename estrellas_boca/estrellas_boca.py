@@ -253,9 +253,14 @@ def export(ob, fname):
     print("OK", path)
 
 
+# Agujerito escondido en el gorro de la 77 suelta, arriba de su centro de
+# gravedad (colgada del pompon se inclina unos 19 grados). La 75 y la 76 no lo
+# necesitan: su argolla ya esta justo arriba del centro de gravedad.
+AGUJERO_GORRO_77 = (0.7, 37.0, 1.25)
 for num, R in (("75", SMALL), ("77", BIG), ("76", SMALL)):
     clear()
-    export(pieza([Estrella(R, num, gorro=(num == "77"))], True), f"estrella_{num}.stl")
+    extra = [AGUJERO_GORRO_77] if num == "77" else []
+    export(pieza([Estrella(R, num, gorro=(num == "77"))], True, extra), f"estrella_{num}.stl")
 
 clear()
 juntas = [Estrella(SMALL, "75", -40, -9, 8),
