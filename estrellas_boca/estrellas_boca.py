@@ -18,6 +18,11 @@ FONT_CANDIDATES = [
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
 ]
 FONT = next((f for f in FONT_CANDIDATES if os.path.exists(f)), None)
+# letra negrita y simple para el "2026" del ala del gorro (trazos gruesos)
+FONT_ANIO = next((f for f in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                               "C:/Windows/Fonts/arialbd.ttf",
+                               "/System/Library/Fonts/Supplemental/Arial Bold.ttf"]
+                  if os.path.exists(f)), FONT)
 
 # Numeros dibujados a mano como los de la camiseta (ver generar_digitos.py)
 DIGITOS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "digitos.json")))
@@ -90,12 +95,12 @@ def boolean(a, b, op):
     return a
 
 
-def text(body, size, x, y, z0, z1, rot=0.0):
+def text(body, size, x, y, z0, z1, rot=0.0, font=None):
     bpy.ops.object.text_add(location=(0, 0, 0))
     t = bpy.context.object
     t.data.body = body
     if FONT:
-        t.data.font = bpy.data.fonts.load(FONT, check_existing=True)
+        t.data.font = bpy.data.fonts.load(font or FONT, check_existing=True)
     t.data.size = size
     t.data.align_x = "CENTER"; t.data.align_y = "CENTER"
     t.data.extrude = (z1 - z0) / 2
@@ -172,7 +177,7 @@ class Estrella:
         return cono, ala
 
 
-def pieza(estrellas, con_argolla, agujeros_extra=()):
+def pieza(estrellas, con_argolla, agujeros_extra=(), anio_en_ala=None):
     """estrellas: lista ordenada de atras hacia adelante. La argolla va en la ultima."""
     # 1) contorno: prismas extendidos en Z (alturas distintas para que ninguna
     #    cara coincida), unidos, y despues recortados a 0..H con una sola caja.
@@ -223,6 +228,12 @@ def pieza(estrellas, con_argolla, agujeros_extra=()):
         mx = sum(x for x, _ in ala) / len(ala); my = sum(y for _, y in ala) / len(ala)
         ala = [(mx + (x - mx) * 0.93, my + (y - my) * 0.88) for x, y in ala]
         cuerpo = boolean(cuerpo, prism(ala, H - 0.5, H + 0.6), "UNION")
+        if anio_en_ala:
+            # texto grabado en el ala, con su inclinacion, hasta la altura del
+            # borde de las estrellas (z = H): el fondo queda del color de abajo
+            x, y = g.p(-0.01 * g.R, 0.80 * g.R)
+            cuerpo = boolean(cuerpo, text(anio_en_ala, 0.10 * g.R, x, y, H, H + 2,
+                                          g.rot - 10, FONT_ANIO), "DIFFERENCE")
 
     # 4) agujero de la argolla
     if con_argolla:
@@ -270,4 +281,4 @@ juntas = [Estrella(SMALL, "75", -40, -9, 8),
 # tres estrellas juntas: colgada de ahi, la pieza queda derecha (colgada del
 # pompon se inclina unos 17 grados). Diametro 2.5 mm, para hilo o tanza.
 AGUJERO_GORRO = (0.4, 37.0, 1.25)
-export(pieza(juntas, True, [AGUJERO_GORRO]), "estrellas_juntas.stl")
+export(pieza(juntas, True, [AGUJERO_GORRO], anio_en_ala="2026"), "estrellas_juntas.stl")
