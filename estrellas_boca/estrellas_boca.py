@@ -172,7 +172,7 @@ class Estrella:
         return cono, ala
 
 
-def pieza(estrellas, con_argolla):
+def pieza(estrellas, con_argolla, agujeros_extra=()):
     """estrellas: lista ordenada de atras hacia adelante. La argolla va en la ultima."""
     # 1) contorno: prismas extendidos en Z (alturas distintas para que ninguna
     #    cara coincida), unidos, y despues recortados a 0..H con una sola caja.
@@ -228,6 +228,9 @@ def pieza(estrellas, con_argolla):
     if con_argolla:
         rx, ry = frente.ring_center()
         cuerpo = boolean(cuerpo, prism(circle_points(2.5, rx, ry), -3, H + 3), "DIFFERENCE")
+    # 5) agujeritos extra (por ejemplo, el escondido en el gorro para colgar derecho)
+    for hx, hy, hr in agujeros_extra:
+        cuerpo = boolean(cuerpo, prism(circle_points(hr, hx, hy, 32), -3.3, H + 3.3), "DIFFERENCE")
     return cuerpo
 
 
@@ -258,4 +261,8 @@ clear()
 juntas = [Estrella(SMALL, "75", -40, -9, 8),
           Estrella(SMALL, "76", 40, -9, -8),
           Estrella(BIG, "77", 0, 0, 0, gorro=True)]   # la 77 adelante, como en la camiseta
-export(pieza(juntas, True), "estrellas_juntas.stl")
+# Agujerito escondido en el gorro, justo arriba del centro de gravedad de las
+# tres estrellas juntas: colgada de ahi, la pieza queda derecha (colgada del
+# pompon se inclina unos 17 grados). Diametro 2.5 mm, para hilo o tanza.
+AGUJERO_GORRO = (0.4, 37.0, 1.25)
+export(pieza(juntas, True, [AGUJERO_GORRO]), "estrellas_juntas.stl")
