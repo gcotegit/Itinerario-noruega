@@ -89,7 +89,7 @@ PANZA5 = 0.09
 # paralelo. Se busca la punta de abajo B5 que logra eso; la punta de arriba
 # (vertice de la barra del medio) no cambia.
 X_COLA5 = 0.07
-ALTO_PIE5 = 0.09   # alto del piecito de abajo
+ALTO_PIE5 = T      # alto del piecito: igual al grosor de las rayas horizontales
 A5 = (W5, y_top5)
 
 
@@ -137,7 +137,7 @@ DIG["5"] = unary_union([
     panza5.intersection(box(-1, 0, W5, y_top5)),
     # piecito: rectangulito apoyado en el piso, lado izquierdo vertical en la
     # esquina de la curva y una rayita horizontal arriba hasta cruzar la curva
-    box(X_COLA5, 0, X_COLA5 + 0.18, ALTO_PIE5),
+    box(X_COLA5, 0, X_COLA5 + 0.21, ALTO_PIE5),
 ])
 
 # 6: palo izquierdo entero, barra con diente a la derecha y rulo cuadrado
