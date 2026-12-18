@@ -84,27 +84,45 @@ for _ in range(5):   # ancho horizontal de la diagonal para que su grosor real s
 # de la punta derecha de la barra del medio y llega a la punta de abajo,
 # abombada hacia afuera PANZA5. El borde de adentro es paralelo (grosor T).
 PANZA5 = 0.09
-A5 = (W5, y_top5); B5 = (X_PIE5 + Td5, 0.0)
-_dx, _dy = B5[0] - A5[0], B5[1] - A5[1]; _l = math.hypot(_dx, _dy)
-C5 = ((A5[0] + B5[0]) / 2 - _dy / _l * PANZA5 * 2, (A5[1] + B5[1]) / 2 + _dx / _l * PANZA5 * 2)
-# La curva es la de antes (la que gusto). Abajo se va acostando y forma la
-# rayita horizontal; en vez de terminar en una punta larga y finita, se corta
-# con un corte vertical (a 90 grados) en x = X_COLA5.
+# El borde de adentro (izquierdo) de la curva tiene que llegar justo a la
+# esquina de abajo a la izquierda del pie, en (X_COLA5, 0); el de afuera es
+# paralelo. Se busca la punta de abajo B5 que logra eso; la punta de arriba
+# (vertice de la barra del medio) no cambia.
 X_COLA5 = 0.07
-def _q(t):
-    return ((1 - t) ** 2 * A5[0] + 2 * (1 - t) * t * C5[0] + t ** 2 * B5[0],
-            (1 - t) ** 2 * A5[1] + 2 * (1 - t) * t * C5[1] + t ** 2 * B5[1])
-afuera = [_q(i / 40) for i in range(41)]
-# se prolonga un poco por abajo siguiendo la tangente, para cortar plano en y = 0
-tx, ty = B5[0] - C5[0], B5[1] - C5[1]; tl = math.hypot(tx, ty)
-afuera.append((B5[0] + tx / tl * 0.3, B5[1] + ty / tl * 0.3))
-borde = LineString(afuera)
-adentro = borde.offset_curve(T, join_style="round")
-if adentro.centroid.x > borde.centroid.x:
-    adentro = borde.offset_curve(-T, join_style="round")
-ad = list(adentro.coords)
-if math.dist(ad[0], afuera[0]) > math.dist(ad[-1], afuera[0]):
-    ad.reverse()
+A5 = (W5, y_top5)
+
+
+def curva5(bx):
+    B = (bx, 0.0)
+    dx, dy = B[0] - A5[0], B[1] - A5[1]; l = math.hypot(dx, dy)
+    C = ((A5[0] + B[0]) / 2 - dy / l * PANZA5 * 2, (A5[1] + B[1]) / 2 + dx / l * PANZA5 * 2)
+    fuera = [tuple((1 - t) ** 2 * a + 2 * (1 - t) * t * c + t ** 2 * b
+                   for a, c, b in zip(A5, C, B)) for t in (i / 60 for i in range(61))]
+    # se prolonga un poco por abajo siguiendo la tangente, para cortar plano en y = 0
+    tx, ty = B[0] - C[0], B[1] - C[1]; tl = math.hypot(tx, ty)
+    fuera.append((B[0] + tx / tl * 0.3, B[1] + ty / tl * 0.3))
+    linea = LineString(fuera)
+    dentro = linea.offset_curve(T, join_style="round")
+    if dentro.centroid.x > linea.centroid.x:
+        dentro = linea.offset_curve(-T, join_style="round")
+    den = list(dentro.coords)
+    if math.dist(den[0], fuera[0]) > math.dist(den[-1], fuera[0]):
+        den.reverse()
+    # donde el borde de adentro cruza el piso (y = 0)
+    cruce = LineString(den).intersection(LineString([(-2, 0), (2, 0)]))
+    xs = [g.x for g in getattr(cruce, "geoms", [cruce]) if not g.is_empty]
+    return fuera, den, (min(xs) if xs else -9)
+
+
+lo, hi = 0.05, 0.6
+for _ in range(50):
+    mid = (lo + hi) / 2
+    if curva5(mid)[2] < X_COLA5:
+        lo = mid
+    else:
+        hi = mid
+afuera, ad, _x = curva5((lo + hi) / 2)
+B5 = ((lo + hi) / 2, 0.0)
 panza5 = Polygon(afuera + ad[::-1]).buffer(0)
 # la barra del medio se recorta con la misma curva: termina en punta arriba
 # a la derecha, sin esquina que sobresalga
@@ -115,7 +133,7 @@ DIG["5"] = unary_union([
     box(W5 - T, 1 - T - DIENTE5, W5, 1),              # dientito derecho
     box(0, y_mid, T, 1),                              # palo izquierdo
     barra_mid5,                                       # barra del medio
-    panza5.intersection(box(X_COLA5, 0, W5, y_top5)),
+    panza5.intersection(box(-1, 0, W5, y_top5)),
 ])
 
 # 6: palo izquierdo entero, barra con diente a la derecha y rulo cuadrado
