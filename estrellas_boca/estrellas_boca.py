@@ -247,14 +247,15 @@ def pieza(estrellas, con_argolla, agujeros_extra=(), anio_en_ala=None, escudo=No
     #  - escudo con franja: la franja queda dorada y CABJ se hunde hasta H (azul)
     if escudo:
         datos, alto, y0 = escudo[:3]
-        tope = escudo[3] if len(escudo) > 3 else H + 0.6   # alto del borde dorado
+        tope = escudo[3] if len(escudo) > 3 else H + 0.6   # alto del borde del escudo
+        z_campo = escudo[4] if len(escudo) > 4 else H      # alto del campo azul
         e = frente
         P = lambda pts: [e.p(x * alto, y0 + y * alto) for x, y in pts]
         franja = "franja" in datos
         cuerpo = boolean(cuerpo, prism(P(datos["contorno"]["ext"]), BASE - 0.05, tope), "UNION")
         campos = datos["campos"] if franja else [datos["campo"]]
         for k, c in enumerate(campos):
-            cuerpo = boolean(cuerpo, prism(P(c["ext"]), H, H + 2 + 0.013 * k), "DIFFERENCE")
+            cuerpo = boolean(cuerpo, prism(P(c["ext"]), z_campo, H + 2 + 0.013 * k), "DIFFERENCE")
         fondo = H if franja else BASE
         for k, l in enumerate(datos["letras"]):
             cuerpo = boolean(cuerpo, prism(P(l["ext"]), fondo, H + 2.1 + 0.01 * k), "DIFFERENCE")
@@ -319,8 +320,9 @@ juntas = [Estrella(SMALL, "75", -40, -9, 8),
 AGUJERO_GORRO = (0.4, 37.0, 1.25)
 # escudo de Boca en la punta de arriba de la 77: 11.7 mm de alto, punta de
 # abajo a 11.06 mm del centro (entre el numero y el ala del gorro)
-# el borde dorado llega a 4.7 mm (0.3 mm sobre el resto)
-ESCUDO_77 = (ESCUDO, 11.7, 11.06, 4.7)
+# al ras del borde de las estrellas: el borde del escudo llega a H (4.4 mm),
+# el campo queda en 4.0 mm y CABJ y las estrellas huecas hasta la base (3 mm)
+ESCUDO_77 = (ESCUDO, 11.7, 11.06, H, BASE + 1.0)
 export(pieza(juntas, True, [AGUJERO_GORRO], anio_en_ala="2026", escudo=ESCUDO_77), "estrellas_juntas.stl")
 # variante con el escudo de franja (mas ancho: entra con 10.6 mm de alto)
 clear()
