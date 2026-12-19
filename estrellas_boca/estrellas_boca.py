@@ -305,10 +305,16 @@ def export(ob, fname):
 # gravedad (colgada del pompon se inclina unos 19 grados). La 75 y la 76 no lo
 # necesitan: su argolla ya esta justo arriba del centro de gravedad.
 AGUJERO_GORRO_77 = (0.7, 37.0, 1.25)
+# escudo de Boca en la punta de arriba de la 77 (suelta y juntas): 11.7 mm de
+# alto, punta de abajo a 11.06 mm del centro de la 77. Sobresale 1 mm sobre la
+# base: el borde llega a 4.0 mm, el campo queda en 3.6 mm y CABJ y las
+# estrellas quedan huecas hasta la base (3 mm, amarillo)
+ESCUDO_77 = (ESCUDO, 11.7, 11.06, BASE + 1.0, BASE + 0.6)
 for num, R in (("75", SMALL), ("77", BIG), ("76", SMALL)):
     clear()
     extra = [AGUJERO_GORRO_77] if num == "77" else []
-    export(pieza([Estrella(R, num, gorro=(num == "77"))], True, extra), f"estrella_{num}.stl")
+    export(pieza([Estrella(R, num, gorro=(num == "77"))], True, extra,
+                 escudo=ESCUDO_77 if num == "77" else None), f"estrella_{num}.stl")
 
 clear()
 juntas = [Estrella(SMALL, "75", -40, -9, 8),
@@ -318,11 +324,7 @@ juntas = [Estrella(SMALL, "75", -40, -9, 8),
 # tres estrellas juntas: colgada de ahi, la pieza queda derecha (colgada del
 # pompon se inclina unos 17 grados). Diametro 2.5 mm, para hilo o tanza.
 AGUJERO_GORRO = (0.4, 37.0, 1.25)
-# escudo de Boca en la punta de arriba de la 77: 11.7 mm de alto, punta de
-# abajo a 11.06 mm del centro (entre el numero y el ala del gorro)
-# el escudo sobresale 1 mm sobre la base: el borde llega a 4.0 mm, el campo
-# queda en 3.6 mm y CABJ y las estrellas huecas hasta la base (3 mm, amarillo)
-ESCUDO_77 = (ESCUDO, 11.7, 11.06, BASE + 1.0, BASE + 0.6)
+# mismo escudo que la 77 suelta (ESCUDO_77, definido arriba)
 export(pieza(juntas, True, [AGUJERO_GORRO], anio_en_ala="2026", escudo=ESCUDO_77), "estrellas_juntas.stl")
 # variante con el escudo de franja (mas ancho: entra con 10.6 mm de alto)
 clear()
