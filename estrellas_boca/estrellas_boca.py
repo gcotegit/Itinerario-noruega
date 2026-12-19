@@ -29,6 +29,8 @@ DIGITOS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__))
 # Escudo de Boca (contorno, letras CABJ y 32 estrellas), alto 1, x centrado,
 # y = 0 en la punta de abajo
 ESCUDO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "escudo_boca.json")))
+# Variante sin estrellas: franja dorada horizontal con CABJ en azul
+ESCUDO_FRANJA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "escudo_boca_franja.json")))
 
 BASE = 3.0      # espesor amarillo (mm)
 RELIEVE = 1.4   # alto del borde y del numero (mm)
@@ -239,20 +241,25 @@ def pieza(estrellas, con_argolla, agujeros_extra=(), anio_en_ala=None, escudo=No
                                           g.rot - 10, FONT_ANIO), "DIFFERENCE")
 
     # escudo en la punta de arriba de la estrella de adelante.
-    # escudo = (alto, y de la punta de abajo), en mm relativos a su centro.
-    # Borde dorado hasta H + 0.6 (como el ala), campo azul a H, y las letras
-    # CABJ y las estrellas huecas hasta BASE (se ve el amarillo de abajo).
+    # escudo = (datos, alto, y de la punta de abajo), en mm relativos a su centro.
+    # Borde dorado hasta H + 0.6 (como el ala) y campo azul a H.
+    #  - escudo con estrellas: CABJ y estrellas huecas hasta BASE (amarillo)
+    #  - escudo con franja: la franja queda dorada y CABJ se hunde hasta H (azul)
     if escudo:
-        alto, y0 = escudo
+        datos, alto, y0 = escudo
         e = frente
         P = lambda pts: [e.p(x * alto, y0 + y * alto) for x, y in pts]
-        cuerpo = boolean(cuerpo, prism(P(ESCUDO["contorno"]["ext"]), BASE - 0.05, H + 0.6), "UNION")
-        cuerpo = boolean(cuerpo, prism(P(ESCUDO["campo"]["ext"]), H, H + 2), "DIFFERENCE")
-        for k, l in enumerate(ESCUDO["letras"]):
-            cuerpo = boolean(cuerpo, prism(P(l["ext"]), BASE, H + 2.1 + 0.01 * k), "DIFFERENCE")
+        franja = "franja" in datos
+        cuerpo = boolean(cuerpo, prism(P(datos["contorno"]["ext"]), BASE - 0.05, H + 0.6), "UNION")
+        campos = datos["campos"] if franja else [datos["campo"]]
+        for k, c in enumerate(campos):
+            cuerpo = boolean(cuerpo, prism(P(c["ext"]), H, H + 2 + 0.013 * k), "DIFFERENCE")
+        fondo = H if franja else BASE
+        for k, l in enumerate(datos["letras"]):
+            cuerpo = boolean(cuerpo, prism(P(l["ext"]), fondo, H + 2.1 + 0.01 * k), "DIFFERENCE")
             for hh in l["huecos"]:   # el agujerito de la A y los de la B
-                cuerpo = boolean(cuerpo, prism(P(hh), BASE - 0.1, H), "UNION")
-        for k, (sx, sy, sz) in enumerate(ESCUDO["estrellas"]):
+                cuerpo = boolean(cuerpo, prism(P(hh), fondo - 0.1, H + 0.6 if franja else H), "UNION")
+        for k, (sx, sy, sz) in enumerate(datos.get("estrellas", [])):
             # sz = raiz del area; estrella de 5 puntas con radio interior 0.38 R
             R = sz * alto / math.sqrt(5 * 0.38 * math.sin(math.radians(36)))
             cx, cy = e.p(sx * alto, y0 + sy * alto)
@@ -311,5 +318,9 @@ juntas = [Estrella(SMALL, "75", -40, -9, 8),
 AGUJERO_GORRO = (0.4, 37.0, 1.25)
 # escudo de Boca en la punta de arriba de la 77: 11.7 mm de alto, punta de
 # abajo a 11.06 mm del centro (entre el numero y el ala del gorro)
-ESCUDO_77 = (11.7, 11.06)
+ESCUDO_77 = (ESCUDO, 11.7, 11.06)
 export(pieza(juntas, True, [AGUJERO_GORRO], anio_en_ala="2026", escudo=ESCUDO_77), "estrellas_juntas.stl")
+# variante con el escudo de franja (mas ancho: entra con 10.6 mm de alto)
+clear()
+export(pieza(juntas, True, [AGUJERO_GORRO], anio_en_ala="2026", escudo=(ESCUDO_FRANJA, 10.6, 11.06)),
+       "estrellas_juntas_escudo_franja.stl")
