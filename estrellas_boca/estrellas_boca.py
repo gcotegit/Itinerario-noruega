@@ -26,6 +26,9 @@ FONT_ANIO = next((f for f in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.
 
 # Numeros dibujados a mano como los de la camiseta (ver generar_digitos.py)
 DIGITOS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "digitos.json")))
+# Escudo de Boca (contorno, letras CABJ y 32 estrellas), alto 1, x centrado,
+# y = 0 en la punta de abajo
+ESCUDO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "escudo_boca.json")))
 
 BASE = 3.0      # espesor amarillo (mm)
 RELIEVE = 1.4   # alto del borde y del numero (mm)
@@ -177,7 +180,7 @@ class Estrella:
         return cono, ala
 
 
-def pieza(estrellas, con_argolla, agujeros_extra=(), anio_en_ala=None):
+def pieza(estrellas, con_argolla, agujeros_extra=(), anio_en_ala=None, escudo=None):
     """estrellas: lista ordenada de atras hacia adelante. La argolla va en la ultima."""
     # 1) contorno: prismas extendidos en Z (alturas distintas para que ninguna
     #    cara coincida), unidos, y despues recortados a 0..H con una sola caja.
@@ -235,6 +238,31 @@ def pieza(estrellas, con_argolla, agujeros_extra=(), anio_en_ala=None):
             cuerpo = boolean(cuerpo, text(anio_en_ala, 0.14 * g.R, x, y, H, H + 2,
                                           g.rot - 10, FONT_ANIO), "DIFFERENCE")
 
+    # escudo en la punta de arriba de la estrella de adelante.
+    # escudo = (alto, y de la punta de abajo), en mm relativos a su centro.
+    # Borde dorado hasta H + 0.6 (como el ala), campo azul a H, y las letras
+    # CABJ y las estrellas huecas hasta BASE (se ve el amarillo de abajo).
+    if escudo:
+        alto, y0 = escudo
+        e = frente
+        P = lambda pts: [e.p(x * alto, y0 + y * alto) for x, y in pts]
+        cuerpo = boolean(cuerpo, prism(P(ESCUDO["contorno"]["ext"]), BASE - 0.05, H + 0.6), "UNION")
+        cuerpo = boolean(cuerpo, prism(P(ESCUDO["campo"]["ext"]), H, H + 2), "DIFFERENCE")
+        for k, l in enumerate(ESCUDO["letras"]):
+            cuerpo = boolean(cuerpo, prism(P(l["ext"]), BASE, H + 2.1 + 0.01 * k), "DIFFERENCE")
+            for hh in l["huecos"]:   # el agujerito de la A y los de la B
+                cuerpo = boolean(cuerpo, prism(P(hh), BASE - 0.1, H), "UNION")
+        for k, (sx, sy, sz) in enumerate(ESCUDO["estrellas"]):
+            # sz = raiz del area; estrella de 5 puntas con radio interior 0.38 R
+            R = sz * alto / math.sqrt(5 * 0.38 * math.sin(math.radians(36)))
+            cx, cy = e.p(sx * alto, y0 + sy * alto)
+            pts = []
+            for i in range(10):
+                r = R if i % 2 == 0 else R * 0.38
+                a = math.radians(90 + e.rot) + i * math.pi / 5
+                pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+            cuerpo = boolean(cuerpo, prism(pts, BASE, H + 2.2 + 0.003 * k), "DIFFERENCE")
+
     # 4) agujero de la argolla
     if con_argolla:
         rx, ry = frente.ring_center()
@@ -281,4 +309,7 @@ juntas = [Estrella(SMALL, "75", -40, -9, 8),
 # tres estrellas juntas: colgada de ahi, la pieza queda derecha (colgada del
 # pompon se inclina unos 17 grados). Diametro 2.5 mm, para hilo o tanza.
 AGUJERO_GORRO = (0.4, 37.0, 1.25)
-export(pieza(juntas, True, [AGUJERO_GORRO], anio_en_ala="2026"), "estrellas_juntas.stl")
+# escudo de Boca en la punta de arriba de la 77: 11.7 mm de alto, punta de
+# abajo a 11.06 mm del centro (entre el numero y el ala del gorro)
+ESCUDO_77 = (11.7, 11.06)
+export(pieza(juntas, True, [AGUJERO_GORRO], anio_en_ala="2026", escudo=ESCUDO_77), "estrellas_juntas.stl")
