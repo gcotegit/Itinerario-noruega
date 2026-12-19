@@ -320,9 +320,9 @@ juntas = [Estrella(SMALL, "75", -40, -9, 8),
 AGUJERO_GORRO = (0.4, 37.0, 1.25)
 # escudo de Boca en la punta de arriba de la 77: 11.7 mm de alto, punta de
 # abajo a 11.06 mm del centro (entre el numero y el ala del gorro)
-# el escudo sobresale 1 mm sobre la base (llega a 4.0 mm, todo parejo) y
-# CABJ y las estrellas quedan huecas hasta la base (3 mm, amarillo)
-ESCUDO_77 = (ESCUDO, 11.7, 11.06, BASE + 1.0, BASE + 1.0)
+# el escudo sobresale 1 mm sobre la base: el borde llega a 4.0 mm, el campo
+# queda en 3.6 mm y CABJ y las estrellas huecas hasta la base (3 mm, amarillo)
+ESCUDO_77 = (ESCUDO, 11.7, 11.06, BASE + 1.0, BASE + 0.6)
 export(pieza(juntas, True, [AGUJERO_GORRO], anio_en_ala="2026", escudo=ESCUDO_77), "estrellas_juntas.stl")
 # variante con el escudo de franja (mas ancho: entra con 10.6 mm de alto)
 clear()
